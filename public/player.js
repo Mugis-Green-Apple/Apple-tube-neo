@@ -18,7 +18,7 @@ const $ = (s) => document.querySelector(s);
 const box = $("#player");
 let current = null; // { id, meta, token, cleanup[] }
 let token = 0;
-let config = { sources: [], invidious: [] };
+let config = { sources: [], invidious: [], publicMode: false };
 let onEnded = () => {};
 
 const height = (f) => parseInt(f.quality, 10) || 0;
@@ -238,7 +238,7 @@ export async function load(id, { resumeAt, quality, fresh } = {}) {
   teardown();
   const my = ++token;
   current = { id, cleanup: [] };
-  const mode = settings.mode;
+  const mode = config.publicMode && !(settings.mode in MODES) ? "nocookie" : settings.mode;
   $("#quality").replaceChildren();
   $("#quality").disabled = true;
   $("#routeList").replaceChildren();
@@ -305,10 +305,16 @@ export const video = () => box.querySelector("video");
 export async function init({ ended }) {
   onEnded = ended;
   config = await fetch("/api/config").then((r) => r.json()).catch(() => config);
+  if (config.publicMode) {
+    // 公開サーバーでは YouTube 公式の埋め込みだけにする
+    for (const k of Object.keys(MODES)) if (k !== "youtube" && k !== "nocookie") delete MODES[k];
+    for (const s of ["#source", "#quality", "#speed"]) $(s).closest("label").hidden = true;
+    for (const s of ["#loopBtn", "#pipBtn", "#retryBtn", "#route"]) $(s).hidden = true;
+  }
   $("#mode").replaceChildren(...Object.entries(MODES).map(([k, n]) => new Option(n, k)));
   $("#source").replaceChildren(new Option("自動", "auto"), ...config.sources.map((s) => new Option(s.name, s.id)));
   $("#speed").replaceChildren(...[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => new Option(`${s}x`, s)));
-  $("#mode").value = settings.mode;
+  $("#mode").value = settings.mode in MODES ? settings.mode : "nocookie";
   $("#source").value = settings.source;
   $("#speed").value = settings.speed;
 
