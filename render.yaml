@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: appple-tube-neo
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
